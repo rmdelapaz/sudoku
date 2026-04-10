@@ -1,0 +1,281 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Printable Sudoku | Ray's House of Fun</title>
+<link rel="icon" type="image/png" href="favicon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;500;600;700&family=Bitter:wght@400;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{--transition:.3s ease}
+[data-theme="dark"]{
+  --bg:#0f1117;--bg2:#1a1c25;--surface:#22252f;--surface2:#2a2d39;
+  --text:#e4e4e8;--text-muted:#8b8d97;--text-dim:#555760;
+  --accent:#7c6aef;--accent-hover:#9585ff;--accent-glow:rgba(124,106,239,.22);
+  --border:rgba(255,255,255,.06);--nav-bg:rgba(15,17,23,.88);
+  --toggle-bg:#2c2f3a;--toggle-knob:#7c6aef;
+  --grid-bg:#1e2028;--grid-cell:#2a2d39;--grid-line:#555;--grid-line-strong:#ccc;
+  --cell-text:#e4e4e8;--cell-empty:transparent;
+}
+[data-theme="light"]{
+  --bg:#f4f1eb;--bg2:#eae6dd;--surface:#ffffff;--surface2:#f0ede6;
+  --text:#1a1c25;--text-muted:#6b6d76;--text-dim:#a0a2aa;
+  --accent:#5b47d0;--accent-hover:#4a38bf;--accent-glow:rgba(91,71,208,.16);
+  --border:rgba(0,0,0,.08);--nav-bg:rgba(244,241,235,.88);
+  --toggle-bg:#d6d2c9;--toggle-knob:#5b47d0;
+  --grid-bg:#fff;--grid-cell:#fff;--grid-line:#999;--grid-line-strong:#111;
+  --cell-text:#111827;--cell-empty:transparent;
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'Outfit',sans-serif;background:var(--bg);color:var(--text);
+  min-height:100vh;transition:background var(--transition),color var(--transition)}
+button,select{font-family:inherit;cursor:pointer}
+a{color:inherit;text-decoration:none}
+
+/* NAV */
+nav{position:fixed;top:0;left:0;right:0;z-index:100;display:flex;align-items:center;
+  justify-content:space-between;padding:.85rem 1.8rem;background:var(--nav-bg);
+  backdrop-filter:blur(14px);border-bottom:1px solid var(--border);transition:background var(--transition)}
+.nav-brand{font-weight:700;font-size:1.1rem;letter-spacing:-.02em;color:var(--accent)}
+.nav-links{display:flex;align-items:center;gap:1.3rem}
+.nav-links a{color:var(--text-muted);font-weight:500;font-size:.85rem;transition:color var(--transition)}
+.nav-links a:hover{color:var(--accent)}
+.toggle{position:relative;width:48px;height:26px;background:var(--toggle-bg);border-radius:99px;
+  border:none;transition:background var(--transition);flex-shrink:0}
+.toggle::after{content:'';position:absolute;top:3px;left:3px;width:20px;height:20px;
+  border-radius:50%;background:var(--toggle-knob);transition:transform var(--transition)}
+[data-theme="light"] .toggle::after{transform:translateX(22px)}
+.toggle-icon{position:absolute;top:50%;transform:translateY(-50%);font-size:.65rem;line-height:1}
+.toggle-icon.moon{left:6px}.toggle-icon.sun{right:6px}
+
+/* LAYOUT */
+.shell{max-width:960px;margin:0 auto;padding:5rem 1.2rem 2rem}
+.intro{text-align:center;margin-bottom:2rem}
+.intro h1{font-family:'Bitter',serif;font-size:clamp(1.6rem,4vw,2.4rem);margin-bottom:.4rem}
+.intro p{color:var(--text-muted);font-size:.95rem;max-width:50ch;margin:0 auto}
+
+/* CONTROLS */
+.controls{display:flex;flex-wrap:wrap;gap:.6rem;justify-content:center;margin-bottom:2rem}
+.ctrl-select{appearance:none;padding:.55rem 1rem;border-radius:10px;font-size:.88rem;font-weight:600;
+  background:var(--surface);color:var(--text);border:1px solid var(--border);
+  transition:border var(--transition),background var(--transition)}
+.ctrl-select:focus{outline:none;border-color:var(--accent)}
+.ctrl-btn{padding:.55rem 1.2rem;border-radius:10px;font-size:.88rem;font-weight:600;border:none;
+  transition:transform .15s,box-shadow .2s,background var(--transition)}
+.ctrl-btn:hover{transform:translateY(-1px)}
+.ctrl-btn.primary{background:var(--accent);color:#fff;box-shadow:0 4px 16px var(--accent-glow)}
+.ctrl-btn.secondary{background:var(--surface);color:var(--text);border:1px solid var(--border)}
+.ctrl-btn.secondary:hover{border-color:var(--accent);color:var(--accent)}
+
+.status{text-align:center;color:var(--text-muted);font-size:.85rem;margin-bottom:1.5rem;min-height:1.4em}
+
+/* SHEETS */
+.sheet{background:var(--surface);border:1px solid var(--border);border-radius:16px;
+  padding:1.5rem;margin-bottom:1.5rem;transition:background var(--transition),border var(--transition)}
+.sheet-head{display:flex;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;gap:.6rem;margin-bottom:1rem}
+.sheet h2{font-family:'Bitter',serif;font-size:1.25rem}
+.sheet-sub{color:var(--text-muted);font-size:.85rem}
+.meta-pills{display:flex;gap:.4rem;flex-wrap:wrap}
+.meta-pill{padding:.35rem .7rem;border-radius:99px;background:var(--bg2);font-weight:700;font-size:.78rem;
+  border:1px solid var(--border);transition:background var(--transition)}
+
+/* GRID */
+.grid-wrap{display:grid;place-items:center}
+.sudoku-grid{display:grid;grid-template-columns:repeat(9,1fr);width:min(100%,28rem);
+  aspect-ratio:1;border:3px solid var(--grid-line-strong);background:var(--grid-bg)}
+.gcell{display:grid;place-items:center;border-right:1px solid var(--grid-line);
+  border-bottom:1px solid var(--grid-line);font-family:'JetBrains Mono',monospace;
+  font-size:clamp(.9rem,2.2vw,1.4rem);font-weight:700;user-select:none;
+  background:var(--grid-cell);color:var(--cell-text);min-width:0;transition:background var(--transition),color var(--transition)}
+.gcell.empty{color:var(--cell-empty)}
+.gcell.thick-right{border-right:3px solid var(--grid-line-strong)!important}
+.gcell.thick-bottom{border-bottom:3px solid var(--grid-line-strong)!important}
+
+.sheet-actions{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:.6rem;margin-top:1rem}
+.ghost-btn{padding:.5rem 1rem;border-radius:99px;font-weight:700;font-size:.82rem;
+  background:transparent;border:1px solid var(--border);color:var(--text);transition:all var(--transition)}
+.ghost-btn:hover{border-color:var(--accent);color:var(--accent)}
+.tiny-note{color:var(--text-muted);font-size:.82rem}
+
+/* FOOTER */
+footer{text-align:center;padding:1.5rem;color:var(--text-muted);font-size:.78rem;
+  border-top:1px solid var(--border)}
+footer a{color:var(--accent)}
+footer a:hover{text-decoration:underline}
+
+/* PRINT */
+@page{size:auto;margin:.45in}
+@media print{
+  html,body{background:#fff!important;color:#000!important}
+  nav,.controls,.status,.intro,footer,.screen-only{display:none!important}
+  .shell{padding:0;max-width:100%}
+  .sheet{border:none;box-shadow:none;border-radius:0;padding:0;margin:0 0 .35in;break-inside:avoid;page-break-inside:avoid;background:#fff!important}
+  .sheet+.sheet{break-before:page;page-break-before:always}
+  body.print-puzzle-only .solution-section{display:none!important}
+  .sudoku-grid{width:min(100%,6.5in);max-width:6.5in;border-width:3px;background:#fff}
+  .gcell{font-size:18pt;color:#000!important;background:#fff!important;border-color:#808080!important}
+  .gcell.empty{color:transparent!important}
+  .gcell.thick-right{border-right:3px solid #000!important}
+  .gcell.thick-bottom{border-bottom:3px solid #000!important}
+  .meta-pill,.sheet-sub,.tiny-note{color:#000!important}
+  .print-only{display:block}
+}
+.print-only{display:none}
+.solution-section.is-hidden{display:none}
+
+@media(max-width:640px){.shell{padding:4.5rem .7rem 1.5rem}.sheet{padding:1rem}.controls{gap:.4rem}}
+</style>
+</head>
+<body>
+
+<nav>
+  <a class="nav-brand" href="./">sudoku</a>
+  <div class="nav-links">
+    <a href="https://rays-home.netlify.app/">Ray's House of Fun</a>
+    <a href="https://rays-home.netlify.app/contact">Contact</a>
+    <button class="toggle" id="themeToggle" aria-label="Toggle theme">
+      <span class="toggle-icon moon">🌙</span>
+      <span class="toggle-icon sun">☀️</span>
+    </button>
+  </div>
+</nav>
+
+<div class="shell">
+  <div class="intro screen-only">
+    <h1>Printable Sudoku Generator</h1>
+    <p>Generate clean, print-ready puzzles with matching solution keys. Choose a difficulty, generate, and print.</p>
+  </div>
+
+  <div class="controls screen-only">
+    <select class="ctrl-select" id="difficulty" aria-label="Difficulty">
+      <option value="easy">Easy</option>
+      <option value="medium" selected>Medium</option>
+      <option value="hard">Hard</option>
+    </select>
+    <button class="ctrl-btn primary" id="generateBtn">Generate Puzzle</button>
+    <button class="ctrl-btn secondary" id="printPuzzleBtn">Print Puzzle Only</button>
+    <button class="ctrl-btn secondary" id="printAllBtn">Print with Solution</button>
+  </div>
+
+  <div class="status screen-only" id="status">Ready to generate.</div>
+
+  <section class="sheet" id="puzzleSheet">
+    <div class="sheet-head">
+      <div><h2>Puzzle</h2><p class="sheet-sub">Fill every row, column, and 3×3 box with 1–9.</p></div>
+      <div class="meta-pills">
+        <span class="meta-pill" id="diffBadge">Medium</span>
+        <span class="meta-pill" id="clueBadge">Clues: 0</span>
+      </div>
+    </div>
+    <div class="grid-wrap"><div class="sudoku-grid" id="puzzleGrid"></div></div>
+    <div class="sheet-actions screen-only">
+      <span class="tiny-note" id="genAt">No puzzle generated yet.</span>
+      <button class="ghost-btn" id="toggleSolBtn">Hide solution</button>
+    </div>
+    <p class="tiny-note print-only">Generated by Ray's Sudoku Generator</p>
+  </section>
+
+  <section class="sheet solution-section" id="solutionSection">
+    <div class="sheet-head">
+      <div><h2>Solution</h2><p class="sheet-sub">Answer key for the puzzle above.</p></div>
+      <div class="meta-pills"><span class="meta-pill">Answer key</span></div>
+    </div>
+    <div class="grid-wrap"><div class="sudoku-grid" id="solutionGrid"></div></div>
+  </section>
+</div>
+
+<footer class="screen-only">
+  <a href="./">← Home</a> &middot;
+  <a href="sudoku.html">Play Online</a> &middot;
+  <a href="https://rays-home.netlify.app/">Ray's House of Fun</a> &middot;
+  <a href="https://rays-home.netlify.app/contact">Contact</a>
+</footer>
+
+<script>
+const SIZE=9,BOX=3,DIGITS=[1,2,3,4,5,6,7,8,9];
+const settings={easy:{label:'Easy',range:[40,46]},medium:{label:'Medium',range:[32,38]},hard:{label:'Hard',range:[26,31]}};
+
+const diffSel=document.getElementById('difficulty'),genBtn=document.getElementById('generateBtn'),
+  printPBtn=document.getElementById('printPuzzleBtn'),printABtn=document.getElementById('printAllBtn'),
+  togSolBtn=document.getElementById('toggleSolBtn'),statusEl=document.getElementById('status'),
+  puzzleGrid=document.getElementById('puzzleGrid'),solutionGrid=document.getElementById('solutionGrid'),
+  clueBadge=document.getElementById('clueBadge'),diffBadge=document.getElementById('diffBadge'),
+  genAt=document.getElementById('genAt'),solSection=document.getElementById('solutionSection');
+
+let curPuzzle=null,curSol=null,solVisible=true;
+
+function copy(b){return b.map(r=>r.slice())}
+function shuffle(a){const r=a.slice();for(let i=r.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[r[i],r[j]]=[r[j],r[i]]}return r}
+function pattern(r,c){return(BOX*(r%BOX)+(r/BOX|0)+c)%SIZE}
+function genSolved(){const rB=[0,1,2],rows=shuffle(rB).flatMap(g=>shuffle(rB).map(r=>g*BOX+r)),
+  cols=shuffle(rB).flatMap(g=>shuffle(rB).map(c=>g*BOX+c)),nums=shuffle(DIGITS);
+  return rows.map(r=>cols.map(c=>nums[pattern(r,c)]))}
+function countClues(b){return b.flat().filter(Boolean).length}
+function isValid(b,r,c,v){for(let i=0;i<SIZE;i++)if(b[r][i]===v||b[i][c]===v)return false;
+  const br=(r/BOX|0)*BOX,bc=(c/BOX|0)*BOX;for(let i=br;i<br+BOX;i++)for(let j=bc;j<bc+BOX;j++)if(b[i][j]===v)return false;return true}
+function getCands(b,r,c){return DIGITS.filter(v=>isValid(b,r,c,v))}
+function bestEmpty(b){let best=null,bc=null;for(let r=0;r<SIZE;r++)for(let c=0;c<SIZE;c++){
+  if(b[r][c])continue;const ca=getCands(b,r,c);if(!ca.length)return{r,c,ca};
+  if(!best||ca.length<bc.length){best={r,c};bc=ca;if(ca.length===1)return{r,c,ca}}}
+  return best?{...best,ca:bc}:null}
+function countSols(b,lim=2){const w=copy(b);let s=0;
+  (function bt(){if(s>=lim)return;const n=bestEmpty(w);if(!n){s++;return}if(!n.ca.length)return;
+  for(const v of shuffle(n.ca)){w[n.r][n.c]=v;bt();w[n.r][n.c]=0;if(s>=lim)return}})();return s}
+function symGroups(){const g=[],seen=new Set();for(let r=0;r<SIZE;r++)for(let c=0;c<SIZE;c++){
+  const mr=SIZE-1-r,mc=SIZE-1-c,a=r+','+c,b=mr+','+mc,k=[a,b].sort().join('|');
+  if(!seen.has(k)){seen.add(k);a===b?g.push([[r,c]]):g.push([[r,c],[mr,mc]])}}return g}
+function randInt(a,b){return Math.floor(Math.random()*(b-a+1))+a}
+
+function genPuzzle(diff){
+  const cfg=settings[diff]||settings.medium,target=randInt(cfg.range[0],cfg.range[1]);
+  const sol=genSolved(),puz=copy(sol),groups=shuffle(symGroups());let clues=81;
+  for(const g of groups){if(clues<=target)break;const rm=g.filter(([r,c])=>puz[r][c]!==0);
+    if(!rm.length||clues-rm.length<target)continue;const bk=rm.map(([r,c])=>[r,c,puz[r][c]]);
+    rm.forEach(([r,c])=>{puz[r][c]=0});if(countSols(puz,2)!==1)bk.forEach(([r,c,v])=>{puz[r][c]=v});else clues-=rm.length}
+  const singles=shuffle(Array.from({length:81},(_,i)=>[i/SIZE|0,i%SIZE]));
+  for(const[r,c]of singles){if(clues<=target||!puz[r][c]||clues-1<target)continue;const bk=puz[r][c];puz[r][c]=0;
+    if(countSols(puz,2)===1)clues--;else puz[r][c]=bk}
+  return{puzzle:puz,solution:sol,clues:countClues(puz)}
+}
+
+function renderGrid(board,container,mode){
+  container.innerHTML='';board.forEach((row,ri)=>row.forEach((v,ci)=>{
+    const cell=document.createElement('div');cell.className='gcell';
+    if(mode==='puzzle'&&v===0){cell.classList.add('empty');cell.textContent='\u00A0'}
+    else cell.textContent=String(v);
+    if((ci+1)%3===0&&ci!==SIZE-1)cell.classList.add('thick-right');
+    if((ri+1)%3===0&&ri!==SIZE-1)cell.classList.add('thick-bottom');
+    container.appendChild(cell)}))
+}
+
+async function generateAndRender(){
+  const diff=diffSel.value,cfg=settings[diff];
+  statusEl.textContent=`Generating ${cfg.label.toLowerCase()} puzzle…`;
+  genBtn.disabled=true;await new Promise(r=>requestAnimationFrame(r));
+  try{const t0=performance.now(),{puzzle,solution,clues}=genPuzzle(diff);
+    const elapsed=Math.max(.1,(performance.now()-t0)/1000).toFixed(1);
+    curPuzzle=puzzle;curSol=solution;
+    renderGrid(curPuzzle,puzzleGrid,'puzzle');renderGrid(curSol,solutionGrid,'solution');
+    clueBadge.textContent=`Clues: ${clues}`;diffBadge.textContent=cfg.label;
+    genAt.textContent=`Generated ${new Intl.DateTimeFormat(undefined,{dateStyle:'medium',timeStyle:'short'}).format(new Date())}`;
+    statusEl.textContent=`Done — ${cfg.label.toLowerCase()}, ${clues} clues, ${elapsed}s.`}
+  catch(e){console.error(e);statusEl.textContent='Error generating puzzle.'}
+  finally{genBtn.disabled=false}
+}
+
+function setSolVis(v){solVisible=v;solSection.classList.toggle('is-hidden',!v);togSolBtn.textContent=v?'Hide solution':'Show solution'}
+genBtn.addEventListener('click',generateAndRender);
+printPBtn.addEventListener('click',()=>{if(!curPuzzle)return;document.body.classList.add('print-puzzle-only');window.print()});
+printABtn.addEventListener('click',()=>{if(!curPuzzle)return;document.body.classList.remove('print-puzzle-only');window.print()});
+window.addEventListener('afterprint',()=>document.body.classList.remove('print-puzzle-only'));
+togSolBtn.addEventListener('click',()=>setSolVis(!solVisible));
+setSolVis(true);generateAndRender();
+
+/* THEME */
+const themeToggle=document.getElementById('themeToggle'),html=document.documentElement;
+const stored=localStorage.getItem('sudoku-theme');if(stored)html.setAttribute('data-theme',stored);
+themeToggle.addEventListener('click',()=>{const next=html.getAttribute('data-theme')==='dark'?'light':'dark';html.setAttribute('data-theme',next);localStorage.setItem('sudoku-theme',next)});
+</script>
+</body>
+</html>

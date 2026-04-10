@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Sudoku | Ray's House of Fun</title>
+<link rel="icon" type="image/png" href="favicon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;500;600;700&family=Bitter:wght@400;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{--transition:.3s ease}
+[data-theme="dark"]{
+  --bg:#0f1117;--bg2:#1a1c25;--surface:#22252f;--surface2:#2a2d39;
+  --text:#e4e4e8;--text-muted:#8b8d97;--text-dim:#555760;
+  --accent:#7c6aef;--accent-hover:#9585ff;--accent-glow:rgba(124,106,239,.22);
+  --border:rgba(255,255,255,.06);--nav-bg:rgba(15,17,23,.88);
+  --toggle-bg:#2c2f3a;--toggle-knob:#7c6aef;
+  --card-bg:#1a1c25;--card-border:rgba(124,106,239,.10);
+}
+[data-theme="light"]{
+  --bg:#f4f1eb;--bg2:#eae6dd;--surface:#ffffff;--surface2:#f0ede6;
+  --text:#1a1c25;--text-muted:#6b6d76;--text-dim:#a0a2aa;
+  --accent:#5b47d0;--accent-hover:#4a38bf;--accent-glow:rgba(91,71,208,.16);
+  --border:rgba(0,0,0,.08);--nav-bg:rgba(244,241,235,.88);
+  --toggle-bg:#d6d2c9;--toggle-knob:#5b47d0;
+  --card-bg:#ffffff;--card-border:rgba(91,71,208,.10);
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'Outfit',sans-serif;background:var(--bg);color:var(--text);
+  min-height:100vh;transition:background var(--transition),color var(--transition);overflow-x:hidden}
+button{font-family:inherit;cursor:pointer;border:none;background:none;color:inherit}
+a{color:inherit;text-decoration:none}
+
+/* NAV */
+nav{position:fixed;top:0;left:0;right:0;z-index:100;display:flex;align-items:center;
+  justify-content:space-between;padding:.85rem 1.8rem;background:var(--nav-bg);
+  backdrop-filter:blur(14px);border-bottom:1px solid var(--border);transition:background var(--transition)}
+.nav-brand{font-weight:700;font-size:1.1rem;letter-spacing:-.02em;color:var(--accent)}
+.nav-links{display:flex;align-items:center;gap:1.3rem}
+.nav-links a{color:var(--text-muted);font-weight:500;font-size:.85rem;transition:color var(--transition)}
+.nav-links a:hover{color:var(--accent)}
+.toggle{position:relative;width:48px;height:26px;background:var(--toggle-bg);border-radius:99px;transition:background var(--transition);flex-shrink:0}
+.toggle::after{content:'';position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:var(--toggle-knob);transition:transform var(--transition)}
+[data-theme="light"] .toggle::after{transform:translateX(22px)}
+.toggle-icon{position:absolute;top:50%;transform:translateY(-50%);font-size:.65rem;line-height:1}
+.toggle-icon.moon{left:6px}.toggle-icon.sun{right:6px}
+
+/* HERO */
+.hero{display:flex;flex-direction:column;align-items:center;justify-content:center;
+  text-align:center;padding:7rem 2rem 3rem;position:relative}
+.hero::before{content:'';position:absolute;inset:0;
+  background-image:linear-gradient(rgba(124,106,239,.07) 1px,transparent 1px),linear-gradient(90deg,rgba(124,106,239,.07) 1px,transparent 1px);
+  background-size:60px 60px;
+  mask-image:radial-gradient(ellipse 55% 55% at 50% 45%,black 30%,transparent 70%);
+  -webkit-mask-image:radial-gradient(ellipse 55% 55% at 50% 45%,black 30%,transparent 70%);
+  pointer-events:none}
+
+/* mini grid deco */
+.mini-grid{display:inline-grid;grid-template-columns:repeat(3,1fr);gap:3px;padding:6px;
+  background:var(--surface);border-radius:10px;box-shadow:0 4px 24px var(--accent-glow);
+  margin-bottom:2rem;transition:background var(--transition),box-shadow var(--transition)}
+.mini-grid .cell{width:42px;height:42px;display:grid;place-items:center;background:var(--bg2);
+  border-radius:5px;font-family:'Bitter',serif;font-size:1.15rem;font-weight:700;color:var(--accent);
+  transition:background var(--transition);animation:pop .45s ease both}
+@keyframes pop{0%{opacity:0;transform:scale(.6)}100%{opacity:1;transform:scale(1)}}
+.mini-grid .cell:nth-child(1){animation-delay:.1s}
+.mini-grid .cell:nth-child(2){animation-delay:.17s}
+.mini-grid .cell:nth-child(3){animation-delay:.24s}
+.mini-grid .cell:nth-child(4){animation-delay:.31s}
+.mini-grid .cell:nth-child(5){animation-delay:.38s}
+.mini-grid .cell:nth-child(6){animation-delay:.45s}
+.mini-grid .cell:nth-child(7){animation-delay:.52s}
+.mini-grid .cell:nth-child(8){animation-delay:.59s}
+.mini-grid .cell:nth-child(9){animation-delay:.66s}
+
+.hero h1{font-family:'Bitter',serif;font-size:clamp(2.8rem,7vw,5.5rem);font-weight:700;line-height:1.05;letter-spacing:-.03em;margin-bottom:.5rem}
+.hero h1 span{color:var(--accent)}
+.hero .tagline{font-size:clamp(1rem,2.2vw,1.25rem);color:var(--text-muted);font-weight:300;max-width:480px;margin-bottom:3rem}
+
+/* CARDS */
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:1.2rem;
+  width:min(90vw,680px);margin-bottom:3rem}
+.card{background:var(--card-bg);border:1px solid var(--card-border);border-radius:16px;
+  padding:1.8rem 1.5rem;display:flex;flex-direction:column;gap:.7rem;
+  transition:transform .2s,box-shadow .3s,background var(--transition);text-align:left}
+.card:hover{transform:translateY(-4px);box-shadow:0 12px 36px var(--accent-glow)}
+.card-icon{width:48px;height:48px;border-radius:12px;display:grid;place-items:center;
+  background:var(--accent-glow);color:var(--accent);font-size:1.4rem;margin-bottom:.2rem}
+.card h2{font-family:'Bitter',serif;font-size:1.25rem;font-weight:700}
+.card p{color:var(--text-muted);font-size:.9rem;line-height:1.55;flex:1}
+.card .btn{display:inline-flex;align-items:center;gap:.4rem;padding:.6rem 1.3rem;border-radius:8px;
+  font-weight:600;font-size:.85rem;background:var(--accent);color:#fff;
+  transition:background .2s,transform .15s;align-self:flex-start;margin-top:.3rem}
+.card .btn:hover{background:var(--accent-hover);transform:translateY(-1px)}
+
+/* FOOTER */
+footer{text-align:center;padding:1.5rem;color:var(--text-muted);font-size:.78rem;
+  border-top:1px solid var(--border)}
+footer a{color:var(--accent)}
+footer a:hover{text-decoration:underline}
+
+@media(max-width:420px){nav{padding:.7rem 1rem}.nav-links{gap:.8rem}.hero{padding:5rem 1rem 2rem}}
+</style>
+</head>
+<body>
+
+<nav>
+  <a class="nav-brand" href="./">sudoku</a>
+  <div class="nav-links">
+    <a href="https://rays-home.netlify.app/">Ray's House of Fun</a>
+    <a href="https://rays-home.netlify.app/contact">Contact</a>
+    <button class="toggle" id="themeToggle" aria-label="Toggle theme">
+      <span class="toggle-icon moon">🌙</span>
+      <span class="toggle-icon sun">☀️</span>
+    </button>
+  </div>
+</nav>
+
+<section class="hero">
+  <div class="mini-grid">
+    <div class="cell">5</div><div class="cell">3</div><div class="cell">4</div>
+    <div class="cell">6</div><div class="cell">7</div><div class="cell">2</div>
+    <div class="cell">1</div><div class="cell">9</div><div class="cell">8</div>
+  </div>
+  <h1>Su<span>doku</span></h1>
+  <p class="tagline">Fill every row, column, and 3×3 box with the digits 1–9. No repeats. Pure logic.</p>
+
+  <div class="cards">
+    <div class="card">
+      <div class="card-icon">🧩</div>
+      <h2>Play Online</h2>
+      <p>Interactive puzzle with notes, undo, conflict highlighting, timer, and three difficulty levels.</p>
+      <a class="btn" href="sudoku.html">Play Now →</a>
+    </div>
+    <div class="card">
+      <div class="card-icon">🖨️</div>
+      <h2>Print Puzzles</h2>
+      <p>Generate clean, print-ready puzzles with matching solution keys. Great for offline solving.</p>
+      <a class="btn" href="sudoku_print.html">Generate →</a>
+    </div>
+  </div>
+</section>
+
+<footer>
+  &copy; 2026 <a href="https://rays-home.netlify.app/">Ray's House of Fun</a> &middot;
+  <a href="https://rays-home.netlify.app/contact">Contact</a>
+</footer>
+
+<script>
+const toggle=document.getElementById('themeToggle'),html=document.documentElement;
+const stored=localStorage.getItem('sudoku-theme');
+if(stored) html.setAttribute('data-theme',stored);
+toggle.addEventListener('click',()=>{
+  const next=html.getAttribute('data-theme')==='dark'?'light':'dark';
+  html.setAttribute('data-theme',next);
+  localStorage.setItem('sudoku-theme',next);
+});
+</script>
+</body>
+</html>

@@ -1,0 +1,317 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Play Sudoku | Ray's House of Fun</title>
+<link rel="icon" type="image/png" href="favicon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;500;600;700&family=Bitter:wght@400;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{--transition:.3s ease}
+[data-theme="dark"]{
+  --bg:#0f1117;--bg2:#1a1c25;--surface:#22252f;--surface2:#2a2d39;
+  --text:#e4e4e8;--text-muted:#8b8d97;--text-dim:#555760;
+  --accent:#7c6aef;--accent-hover:#9585ff;--accent-glow:rgba(124,106,239,.22);
+  --error:#ef4444;--success:#22c55e;
+  --grid-line:rgba(124,106,239,.12);--border:rgba(255,255,255,.06);
+  --nav-bg:rgba(15,17,23,.88);
+  --cell-hover:#292c38;
+  --cell-selected-bg:#2e2a45;--cell-selected-border:#7c6aef;
+  --cell-peer:#1f2130;
+  --cell-same:#2e2a45;
+  --cell-conflict-bg:#2d1f1f;--cell-conflict-border:#ef4444;
+  --toggle-bg:#2c2f3a;--toggle-knob:#7c6aef;
+  --number-given:#c8c9ce;--number-placed:#9b8cff;--note-color:#6b6d76;
+}
+[data-theme="light"]{
+  --bg:#f4f1eb;--bg2:#eae6dd;--surface:#ffffff;--surface2:#f0ede6;
+  --text:#1a1c25;--text-muted:#6b6d76;--text-dim:#a0a2aa;
+  --accent:#5b47d0;--accent-hover:#4a38bf;--accent-glow:rgba(91,71,208,.16);
+  --error:#dc2626;--success:#16a34a;
+  --grid-line:rgba(91,71,208,.10);--border:rgba(0,0,0,.08);
+  --nav-bg:rgba(244,241,235,.88);
+  --cell-hover:#eeebf5;
+  --cell-selected-bg:#e8e2f8;--cell-selected-border:#5b47d0;
+  --cell-peer:#f0eef6;
+  --cell-same:#e8e2f8;
+  --cell-conflict-bg:#fde8e8;--cell-conflict-border:#dc2626;
+  --toggle-bg:#d6d2c9;--toggle-knob:#5b47d0;
+  --number-given:#2d2f38;--number-placed:#5b47d0;--note-color:#8b8d97;
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'Outfit',sans-serif;background:var(--bg);color:var(--text);
+  min-height:100vh;transition:background var(--transition),color var(--transition);overflow-x:hidden}
+button{font-family:inherit;cursor:pointer;border:none;background:none;color:inherit}
+a{color:inherit;text-decoration:none}
+
+/* NAV */
+nav{position:fixed;top:0;left:0;right:0;z-index:100;display:flex;align-items:center;
+  justify-content:space-between;padding:.85rem 1.8rem;background:var(--nav-bg);
+  backdrop-filter:blur(14px);border-bottom:1px solid var(--border);transition:background var(--transition)}
+.nav-brand{font-weight:700;font-size:1.1rem;letter-spacing:-.02em;color:var(--accent)}
+.nav-links{display:flex;align-items:center;gap:1.3rem}
+.nav-links a{color:var(--text-muted);font-weight:500;font-size:.85rem;transition:color var(--transition)}
+.nav-links a:hover{color:var(--accent)}
+.toggle{position:relative;width:48px;height:26px;background:var(--toggle-bg);border-radius:99px;transition:background var(--transition);flex-shrink:0}
+.toggle::after{content:'';position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:var(--toggle-knob);transition:transform var(--transition)}
+[data-theme="light"] .toggle::after{transform:translateX(22px)}
+.toggle-icon{position:absolute;top:50%;transform:translateY(-50%);font-size:.65rem;line-height:1}
+.toggle-icon.moon{left:6px}.toggle-icon.sun{right:6px}
+
+/* APP LAYOUT */
+.app{display:flex;flex-direction:column;align-items:center;padding:5rem 1rem 2rem;min-height:100vh;gap:1rem}
+
+/* TOP BAR */
+.top-bar{display:flex;align-items:center;gap:.55rem;flex-wrap:wrap;justify-content:center}
+.pill{display:inline-flex;align-items:center;gap:.35rem;padding:.4rem .8rem;border-radius:8px;
+  font-size:.78rem;font-weight:600;background:var(--surface);border:1px solid var(--border);
+  transition:background var(--transition),border var(--transition),color var(--transition)}
+.pill.active,.pill:hover{border-color:var(--accent);color:var(--accent)}
+.pill svg{width:14px;height:14px}
+.timer{font-family:'JetBrains Mono',monospace;font-size:.82rem;min-width:4.6rem;text-align:center}
+
+/* ── GAME AREA: board + numpad side-by-side ── */
+.game-area{display:flex;align-items:flex-start;gap:1rem}
+
+/* BOARD */
+.board-wrap{position:relative;padding:3px;border-radius:12px;background:var(--accent);
+  box-shadow:0 8px 40px var(--accent-glow);transition:box-shadow var(--transition);flex-shrink:0}
+.board{display:grid;grid-template-columns:repeat(9,1fr);gap:0;background:var(--accent);
+  border-radius:10px;overflow:hidden;width:min(62vw,400px);aspect-ratio:1}
+
+/* CELLS — opaque backgrounds + inset border for selection */
+.cell{position:relative;display:flex;align-items:center;justify-content:center;
+  background:var(--surface);font-family:'JetBrains Mono',monospace;
+  font-size:clamp(1rem,3.2vw,1.4rem);font-weight:600;cursor:pointer;
+  transition:background .15s;user-select:none;aspect-ratio:1;
+  box-shadow:none}
+.cell:hover{background:var(--cell-hover)}
+
+/* Selected cell: solid tinted bg + colored inset border */
+.cell.selected{background:var(--cell-selected-bg);box-shadow:inset 0 0 0 2.5px var(--cell-selected-border)}
+/* Peer cells: subtle solid tint, no border, text stays fully visible */
+.cell.peer{background:var(--cell-peer)}
+/* Same number highlight */
+.cell.same-num{background:var(--cell-same)}
+/* Conflict: tinted bg + red inset border */
+.cell.conflict{background:var(--cell-conflict-bg);box-shadow:inset 0 0 0 2px var(--cell-conflict-border)}
+
+.cell.given{color:var(--number-given);cursor:default}
+.cell.placed{color:var(--number-placed)}
+.cell.incorrect{color:var(--error)}
+
+/* thick box borders via margins */
+.cell{margin:.5px}
+.cell:nth-child(3n){margin-right:1.5px}
+.cell:nth-child(3n+1){margin-left:1.5px}
+.cell:nth-child(n+1):nth-child(-n+9){margin-top:1.5px}
+.cell:nth-child(n+28):nth-child(-n+36){margin-top:1.5px}
+.cell:nth-child(n+55):nth-child(-n+63){margin-top:1.5px}
+.cell:nth-child(n+19):nth-child(-n+27){margin-bottom:1.5px}
+.cell:nth-child(n+46):nth-child(-n+54){margin-bottom:1.5px}
+.cell:nth-child(n+73):nth-child(-n+81){margin-bottom:1.5px}
+
+/* notes */
+.notes{position:absolute;inset:0;display:grid;grid-template-columns:repeat(3,1fr);
+  grid-template-rows:repeat(3,1fr);pointer-events:none}
+.notes span{display:flex;align-items:center;justify-content:center;
+  font-size:clamp(.38rem,1.3vw,.55rem);font-weight:400;color:var(--note-color);line-height:1}
+
+/* NUMPAD — vertical column to the right of the board */
+.numpad{display:grid;grid-template-columns:1fr;gap:.35rem;align-self:stretch}
+.numpad button{padding:.5rem .9rem;border-radius:8px;font-family:'JetBrains Mono',monospace;
+  font-size:1.05rem;font-weight:600;background:var(--surface);border:1px solid var(--border);
+  transition:all .15s;min-width:2.8rem}
+.numpad button:hover{border-color:var(--accent);color:var(--accent)}
+.numpad button.completed{opacity:.3;pointer-events:none}
+.numpad button.fn{font-family:'Outfit',sans-serif;font-size:.72rem;font-weight:600}
+.numpad button.fn.on{color:var(--accent);border-color:var(--accent)}
+
+/* WIN OVERLAY */
+.overlay{position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:300;display:flex;
+  align-items:center;justify-content:center;opacity:0;pointer-events:none;transition:opacity .3s}
+.overlay.show{opacity:1;pointer-events:auto}
+.modal{background:var(--surface);border:1px solid var(--border);border-radius:16px;
+  padding:2.5rem 2rem;text-align:center;max-width:340px;width:90%;box-shadow:0 20px 60px rgba(0,0,0,.3)}
+.modal h2{font-family:'Bitter',serif;font-size:1.6rem;margin-bottom:.4rem}
+.modal p{color:var(--text-muted);font-size:.9rem;margin-bottom:1.5rem}
+.modal button{padding:.65rem 1.8rem;border-radius:8px;font-weight:600;font-size:.9rem;
+  background:var(--accent);color:#fff;transition:background .2s}
+.modal button:hover{background:var(--accent-hover)}
+
+/* FOOTER */
+footer{text-align:center;padding:1.5rem;color:var(--text-muted);font-size:.78rem;
+  border-top:1px solid var(--border);margin-top:auto}
+footer a{color:var(--accent)}
+footer a:hover{text-decoration:underline}
+
+/* ── RESPONSIVE: stack numpad below on narrow screens ── */
+@media(max-width:600px){
+  .game-area{flex-direction:column;align-items:center}
+  .board{width:min(85vw,400px)}
+  .numpad{display:grid;grid-template-columns:repeat(6,1fr);width:min(85vw,400px)}
+}
+@media(max-width:420px){nav{padding:.7rem 1rem}.nav-links{gap:.8rem}.app{padding:4.2rem .6rem 1.5rem;gap:.7rem}.numpad{gap:.25rem}}
+</style>
+</head>
+<body>
+
+<nav>
+  <a class="nav-brand" href="./">sudoku</a>
+  <div class="nav-links">
+    <a href="https://rays-home.netlify.app/">Ray's House of Fun</a>
+    <a href="https://rays-home.netlify.app/contact">Contact</a>
+    <button class="toggle" id="themeToggle" aria-label="Toggle theme">
+      <span class="toggle-icon moon">🌙</span>
+      <span class="toggle-icon sun">☀️</span>
+    </button>
+  </div>
+</nav>
+
+<div class="overlay" id="winOverlay">
+  <div class="modal">
+    <h2>🎉 Solved!</h2>
+    <p id="winMsg">Nice work!</p>
+    <button onclick="newGame()">New Game</button>
+  </div>
+</div>
+
+<div class="app">
+  <div class="top-bar">
+    <button class="pill" data-diff="easy" onclick="setDifficulty('easy')">Easy</button>
+    <button class="pill active" data-diff="medium" onclick="setDifficulty('medium')">Medium</button>
+    <button class="pill" data-diff="hard" onclick="setDifficulty('hard')">Hard</button>
+    <span class="pill timer" id="timer">00:00</span>
+    <button class="pill" onclick="undoMove()" title="Undo">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10h10a5 5 0 0 1 0 10H9"/><path d="m3 10 4-4"/><path d="m3 10 4 4"/></svg>
+    </button>
+    <button class="pill" onclick="newGame()" title="New Game">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-6.4-8.6"/><path d="M21 3v6h-6"/></svg>
+    </button>
+    <button class="pill" onclick="solvePuzzle()" title="Solve">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+    </button>
+  </div>
+
+  <!-- board + numpad side by side -->
+  <div class="game-area">
+    <div class="board-wrap">
+      <div class="board" id="board"></div>
+    </div>
+
+    <div class="numpad" id="numpad">
+      <button onclick="enterNum(1)">1</button>
+      <button onclick="enterNum(2)">2</button>
+      <button onclick="enterNum(3)">3</button>
+      <button onclick="enterNum(4)">4</button>
+      <button onclick="enterNum(5)">5</button>
+      <button onclick="enterNum(6)">6</button>
+      <button onclick="enterNum(7)">7</button>
+      <button onclick="enterNum(8)">8</button>
+      <button onclick="enterNum(9)">9</button>
+      <button class="fn" id="btnNotes" onclick="toggleNotes()">Notes</button>
+      <button onclick="enterNum(0)">✕</button>
+    </div>
+  </div>
+</div>
+
+<footer>
+  <a href="./">← Home</a> &middot;
+  <a href="sudoku_print.html">Printable</a> &middot;
+  <a href="https://rays-home.netlify.app/">Ray's House of Fun</a> &middot;
+  <a href="https://rays-home.netlify.app/contact">Contact</a>
+</footer>
+
+<script>
+const EMPTY=0;
+let solution=[],puzzle=[],board=[],notes=[];
+let selected=-1,notesMode=false,difficulty='medium';
+let hist=[],timerSec=0,timerRef=null,solved=false;
+const CLUES={easy:42,medium:32,hard:24};
+
+function generate(){
+  const g=Array(81).fill(0);
+  function valid(g,p,n){const r=p/9|0,c=p%9;for(let i=0;i<9;i++){if(g[r*9+i]===n||g[i*9+c]===n)return false}const br=(r/3|0)*3,bc=(c/3|0)*3;for(let i=br;i<br+3;i++)for(let j=bc;j<bc+3;j++)if(g[i*9+j]===n)return false;return true}
+  function fill(g,p){if(p===81)return true;const nums=[1,2,3,4,5,6,7,8,9];for(let i=8;i>0;i--){const j=Math.random()*(i+1)|0;[nums[i],nums[j]]=[nums[j],nums[i]]}for(const n of nums){if(valid(g,p,n)){g[p]=n;if(fill(g,p+1))return true;g[p]=0}}return false}
+  fill(g,0);return g;
+}
+function makePuzzle(sol,clueCount){
+  const p=[...sol],idx=[...Array(81).keys()];
+  for(let i=80;i>0;i--){const j=Math.random()*(i+1)|0;[idx[i],idx[j]]=[idx[j],idx[i]]}
+  let rm=0,target=81-clueCount;
+  for(const i of idx){if(rm>=target)break;p[i]=EMPTY;rm++}
+  return p;
+}
+function newGame(){
+  document.getElementById('winOverlay').classList.remove('show');
+  solved=false;hist=[];
+  solution=generate();puzzle=makePuzzle(solution,CLUES[difficulty]);board=[...puzzle];
+  notes=Array.from({length:81},()=>new Set());
+  selected=-1;timerSec=0;clearInterval(timerRef);timerRef=setInterval(tick,1000);render();
+}
+function setDifficulty(d){
+  difficulty=d;document.querySelectorAll('[data-diff]').forEach(b=>b.classList.toggle('active',b.dataset.diff===d));newGame();
+}
+function solvePuzzle(){
+  if(solved)return;board=[...solution];notes=Array.from({length:81},()=>new Set());
+  solved=true;clearInterval(timerRef);render();
+}
+function tick(){if(solved)return;timerSec++;const m=String(timerSec/60|0).padStart(2,'0'),s=String(timerSec%60).padStart(2,'0');document.getElementById('timer').textContent=m+':'+s}
+
+function render(){
+  const el=document.getElementById('board');el.innerHTML='';const conflicts=getConflicts();
+  for(let i=0;i<81;i++){
+    const cell=document.createElement('div');cell.className='cell';cell.dataset.idx=i;
+    if(puzzle[i]){cell.classList.add('given');cell.textContent=puzzle[i]}
+    else if(board[i]){cell.classList.add('placed');cell.textContent=board[i];if(board[i]!==solution[i])cell.classList.add('incorrect')}
+    else if(notes[i].size){const ng=document.createElement('div');ng.className='notes';for(let n=1;n<=9;n++){const s=document.createElement('span');s.textContent=notes[i].has(n)?n:'';ng.appendChild(s)}cell.appendChild(ng)}
+    if(i===selected)cell.classList.add('selected');
+    if(selected>=0&&i!==selected){const sr=selected/9|0,sc=selected%9,r=i/9|0,c=i%9;
+      if(r===sr||c===sc||((r/3|0)===(sr/3|0)&&(c/3|0)===(sc/3|0)))cell.classList.add('peer');
+      if(board[selected]&&board[i]===board[selected]&&board[selected]!==0)cell.classList.add('same-num')}
+    if(conflicts.has(i))cell.classList.add('conflict');
+    cell.addEventListener('click',()=>{selected=i;render()});el.appendChild(cell);
+  }
+  highlightPad();
+}
+function getConflicts(){
+  const c=new Set();
+  for(let i=0;i<81;i++){if(!board[i])continue;const r=i/9|0,co=i%9;
+    for(let j=0;j<81;j++){if(j===i||!board[j])continue;const rj=j/9|0,cj=j%9;
+      if(board[j]===board[i]&&(rj===r||cj===co||((rj/3|0)===(r/3|0)&&(cj/3|0)===(co/3|0)))){c.add(i);c.add(j)}}}
+  return c;
+}
+function enterNum(n){
+  if(selected<0||puzzle[selected]||solved)return;
+  if(notesMode&&n>0){const prev=new Set(notes[selected]);notes[selected].has(n)?notes[selected].delete(n):notes[selected].add(n);hist.push({idx:selected,type:'note',prev,val:board[selected]});render();return}
+  const prev=board[selected];board[selected]=n||EMPTY;
+  if(n){notes[selected].clear();const r=selected/9|0,c=selected%9;for(let j=0;j<81;j++){const rj=j/9|0,cj=j%9;if(rj===r||cj===c||((rj/3|0)===(r/3|0)&&(cj/3|0)===(c/3|0)))notes[j].delete(n)}}
+  hist.push({idx:selected,type:'num',prev});render();checkWin();
+}
+function undoMove(){if(!hist.length)return;const m=hist.pop();if(m.type==='num')board[m.idx]=m.prev;else{notes[m.idx]=m.prev;board[m.idx]=m.val}render()}
+function toggleNotes(){notesMode=!notesMode;document.getElementById('btnNotes').classList.toggle('on',notesMode)}
+function highlightPad(){document.querySelectorAll('#numpad button:not(.fn)').forEach(b=>{const n=parseInt(b.textContent);if(!n)return;let cnt=0;board.forEach(v=>{if(v===n)cnt++});b.classList.toggle('completed',cnt>=9)})}
+function checkWin(){if(board.some((v,i)=>v!==solution[i]))return;solved=true;clearInterval(timerRef);const m=String(timerSec/60|0),s=String(timerSec%60).padStart(2,'0');document.getElementById('winMsg').textContent=`Completed ${difficulty} in ${m}:${s}`;setTimeout(()=>document.getElementById('winOverlay').classList.add('show'),350)}
+
+document.addEventListener('keydown',e=>{
+  if(e.key>='1'&&e.key<='9')enterNum(+e.key);
+  else if(e.key==='Backspace'||e.key==='Delete'||e.key==='0')enterNum(0);
+  else if(e.key==='n'||e.key==='N')toggleNotes();
+  else if((e.metaKey||e.ctrlKey)&&e.key==='z'){e.preventDefault();undoMove()}
+  else if(e.key==='ArrowUp'&&selected>=9)selectCell(selected-9);
+  else if(e.key==='ArrowDown'&&selected<72)selectCell(selected+9);
+  else if(e.key==='ArrowLeft'&&selected%9>0)selectCell(selected-1);
+  else if(e.key==='ArrowRight'&&selected%9<8)selectCell(selected+1);
+});
+function selectCell(i){selected=i;render()}
+
+/* THEME */
+const themeToggle=document.getElementById('themeToggle'),html=document.documentElement;
+const stored=localStorage.getItem('sudoku-theme');if(stored)html.setAttribute('data-theme',stored);
+themeToggle.addEventListener('click',()=>{const next=html.getAttribute('data-theme')==='dark'?'light':'dark';html.setAttribute('data-theme',next);localStorage.setItem('sudoku-theme',next)});
+
+newGame();
+</script>
+</body>
+</html>
